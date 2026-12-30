@@ -24,3 +24,40 @@ export const dateToRelative = (date?: number): string => {
   const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
   return rtf.format(days, "day");
 };
+
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MONTHS = [
+  "jan",
+  "feb",
+  "mar",
+  "apr",
+  "may",
+  "jun",
+  "jul",
+  "aug",
+  "sep",
+  "oct",
+  "nov",
+  "dec",
+];
+
+/**
+ * Splits a Unix timestamp into the parts of a calendar day, in UTC as IGDB
+ * stores them. Not `Intl`: servers and browsers disagree on "Sep"/"Sept",
+ * which would break hydration.
+ * @param date Unix timestamp in seconds
+ */
+export const toDay = (date: number) => {
+  const d = new Date(date * 1000);
+  return {
+    weekday: WEEKDAYS[d.getUTCDay()]!,
+    date: `${String(d.getUTCDate()).padStart(2, "0")} ${MONTHS[d.getUTCMonth()]!}`,
+    year: d.getUTCFullYear(),
+  };
+};
+
+/** True when both timestamps (or neither) fall on the same UTC day. */
+export const isSameDay = (a?: number, b?: number): boolean => {
+  if (a === undefined || b === undefined) return a === b;
+  return Math.floor(a / 86400) === Math.floor(b / 86400);
+};

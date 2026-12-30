@@ -1,19 +1,76 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { env } from "~/env.js";
 import { Consoles, Types, CONSOLES, CONSOLE_ID } from "~/data/constants";
+import { shorten, toParagraph } from "~/lib/utils/text";
 
-export type GameData = {
+type BaseGame = {
   id: number;
   name: string;
   url: string;
   first_release_date?: number;
-  cover?: { id: number; url: string };
+  cover?: { id: number; image_id: string };
   videos?: { id: number; video_id: string }[];
 };
 
-// Keep in sync with `GameData`.
+/** A game as IGDB returns it. Keep in sync with `IGDB_FIELDS`. */
+type IGDBGame = BaseGame & {
+  screenshots?: { id: number; image_id: string }[];
+  summary?: string;
+  genres?: { name: string }[];
+  involved_companies?: {
+    developer: boolean;
+    publisher: boolean;
+    company: { name: string };
+  }[];
+};
+
+/** A game as the page gets it, 200 at a time: only what is shown. */
+export type GameData = BaseGame & {
+  /** Image ids */
+  screenshots: string[];
+  summary?: string;
+  genres: string[];
+  studio?: string;
+};
+
 const IGDB_FIELDS =
-  "id, name, url, first_release_date, cover.url, videos.video_id";
+  "id, name, url, first_release_date, cover.image_id, videos.video_id, screenshots.image_id, summary, genres.name, involved_companies.developer, involved_companies.publisher, involved_companies.company.name";
+
+// About three lines on a wide screen. Some run to 2000 characters and more.
+const MAX_SUMMARY = 320;
+
+// One row. The rest are a click away on IGDB.
+const MAX_SCREENSHOTS = 5;
+
+const toGameData = ({
+  screenshots = [],
+  summary,
+  genres = [],
+  involved_companies: companies = [],
+  ...game
+}: IGDBGame): GameData => {
+  // "Role-playing (RPG)" -> "role-playing"
+  const names = genres.map(({ name }) =>
+    name.replace(/ \(.*\)$/, "").toLowerCase(),
+  );
+  // Half of all games are "indie": only worth a mention if there's no more.
+  const telling = names.filter((name) => name !== "indie");
+  const developers = companies.filter(({ developer }) => developer);
+  const publishers = companies.filter(({ publisher }) => publisher);
+
+  return {
+    ...game,
+    screenshots: screenshots
+      .slice(0, MAX_SCREENSHOTS)
+      .map(({ image_id }) => image_id),
+    summary: summary && shorten(toParagraph(summary), MAX_SUMMARY),
+    genres: (telling.length ? telling : names).slice(0, 3),
+    studio: (developers.length ? developers : publishers)
+      .slice(0, 2)
+      .map(({ company }) => company.name)
+      .join(" & "),
+  };
+};
 
 /**
  * Fetches the API Token for IGDB from Twitch OAuth.
@@ -102,5 +159,5 @@ export const fetchGamesIGDB = async (
   }
 
   const games = await response.json();
-  return Array.isArray(games) ? (games as GameData[]) : [];
+  return Array.isArray(games) ? (games as IGDBGame[]).map(toGameData) : [];
 };

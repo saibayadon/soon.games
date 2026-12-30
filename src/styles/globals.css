@@ -1,58 +1,320 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+
+/*
+  Everything is drawn on the pixel grid of the type. Departure Mono is made for
+  11px, so 11/16 of a rem is one step of the font and one spacing unit is one
+  of its pixels: `p-16` is 16 of them. `--u` scales the lot.
+*/
+@theme {
+  --spacing: 0.0625rem;
+  --default-border-width: 0.0625rem;
+
+  --text-*: initial;
+  --text-base: 0.6875rem;
+  --text-base--line-height: 1rem;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 2.0625rem;
+  --text-xl--line-height: 2.25rem;
+
+  --color-paper: #e8e8e0;
+  --color-ink: #1a1a14;
+  --color-soft: #5c5c54;
+}
 
 @theme inline {
-  --font-sans: var(--font-space-mono), ui-sans-serif, system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-sans:
+    var(--font-departure), var(--font-departure-extra), ui-monospace, monospace;
+
+  --color-ground: var(--ground);
+  --color-mark: var(--mark);
+  --color-live: var(--live);
+  --color-foot: var(--foot);
 }
 
 /*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+  A platform is one ink on one ground. `live` is the ink under the pointer and
+  `foot` the ink of the white strip. A dark ink prints a cover's shadows, a
+  light one its highlights (see print-image.ts).
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+  Set per page and not with `:root:has()`: Next keeps recent pages around,
+  hidden, so more than one platform can be in the document.
 */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+:root,
+[data-console="nintendo-switch-2"] {
+  --ground: #e60012;
+  --mark: #fff0ea;
+  --live: #ffffff;
+  --foot: #e60012;
+}
+
+[data-console="ps5"] {
+  --ground: #213fc4;
+  --mark: #c1d0fb;
+  --live: #ffffff;
+  --foot: #213fc4;
+}
+
+[data-console="xbox-series-x"] {
+  --ground: #00481f;
+  --mark: #8ce69c;
+  --live: #ffffff;
+  --foot: #00481f;
+}
+
+[data-console="pc"] {
+  --ground: #c4d42a;
+  --mark: #454e00;
+  --live: #1a1a14;
+  --foot: #454e00;
+}
+
+/*
+  CSS pixels per pixel of the type, chosen so that it lands on whole device
+  pixels: 3 on a 2x screen, 4 on a 3x one.
+*/
+:root {
+  --u: 1;
+
+  @media (min-width: 1400px) {
+    --u: 2;
+  }
+  @media (min-resolution: 1.25dppx) {
+    --u: calc(2 / 1.25);
+  }
+  @media (min-resolution: 1.5dppx) {
+    --u: calc(2 / 1.5);
+  }
+  @media (min-resolution: 1.75dppx) {
+    --u: calc(3 / 1.75);
+  }
+  @media (min-resolution: 2dppx) {
+    --u: 1.5;
+  }
+  @media (min-resolution: 2.6dppx) {
+    --u: calc(4 / 2.625);
+  }
+  @media (min-resolution: 2.75dppx) {
+    --u: calc(4 / 2.75);
+  }
+  @media (min-resolution: 3dppx) {
+    --u: calc(4 / 3);
+  }
+  @media (min-resolution: 3.5dppx) {
+    --u: calc(5 / 3.5);
+  }
+  @media (min-resolution: 4dppx) {
+    --u: 1.5;
   }
 }
 
-:root {
-  --nintendo-switch: #ea0000;
-  --xbox: #00842f;
-  --ps5: #001eff;
-  --pc: #3d3d3d;
-  --selected-color: var(--nintendo-switch);
+@layer base {
+  html {
+    font-size: calc(100% * var(--u));
+    background: var(--ground);
+    color: var(--mark);
+    scrollbar-color: var(--mark) var(--ground);
+    -webkit-text-size-adjust: 100%;
+
+    /* the header and footer strips are sticky from here up */
+    @media (width >= 40rem) {
+      scroll-padding-block: --spacing(76) --spacing(60);
+    }
+  }
+
+  body {
+    @apply text-base;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: --spacing(2) solid currentColor;
+    outline-offset: --spacing(2);
+  }
 }
 
-.nintendo-switch {
-  --selected-color: var(--nintendo-switch);
-}
+@layer components {
+  /* what is chosen or labelled on the ground: one ink, turned inside out */
+  .chip {
+    @apply bg-mark text-ground px-6;
+  }
 
-.xbox-series-x {
-  --selected-color: var(--xbox);
-}
+  /*
+   * The wall scrolls past behind this: solid, but for every third pixel. Three
+   * and not two or four, or it would flicker against the 8×8 of the covers.
+   */
+  .mesh {
+    --solid: var(--ground) --spacing(2), #0000 0;
+    background:
+      linear-gradient(var(--solid)) 0 0 / 100% --spacing(3),
+      linear-gradient(90deg, var(--solid)) 0 0 / --spacing(3) 100%;
+    /* a pixel of ground around the letters keeps the holes off them */
+    text-shadow:
+      --spacing(-1) --spacing(-1) var(--ground),
+      0 --spacing(-1) var(--ground),
+      --spacing(1) --spacing(-1) var(--ground),
+      --spacing(-1) 0 var(--ground),
+      --spacing(1) 0 var(--ground),
+      --spacing(-1) --spacing(1) var(--ground),
+      0 --spacing(1) var(--ground),
+      --spacing(1) --spacing(1) var(--ground);
 
-.ps5 {
-  --selected-color: var(--ps5);
-}
+    .chip {
+      text-shadow: none;
+    }
+  }
 
-.pc {
-  --selected-color: var(--pc);
-}
+  /* on paper a link has a bar under it, and room for a thumb around it */
+  .bar {
+    @apply relative inline-block pt-3 pb-5;
+    background: linear-gradient(var(--color-ink) 0 0) 0
+      calc(100% - --spacing(3)) / 100% --spacing(1) no-repeat;
 
-.headline-underline::before {
-  bottom: 0;
-  border-bottom: solid 15px;
-  border-color: var(--selected-color);
-  content: ' ';
-  position: absolute;
-  width: 100%;
-  z-index: -1;
+    &::after {
+      @apply absolute -inset-x-7 -inset-y-4;
+      content: "";
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: linear-gradient(var(--ground) 0 0) 0
+          calc(100% - --spacing(2)) / 100% --spacing(3) no-repeat;
+      }
+    }
+  }
+
+  /* a row of screenshots, or a strip to scroll while five are too small to read */
+  .shots {
+    @apply -mx-12 mt-8 grid snap-x snap-mandatory scroll-px-12 grid-flow-col gap-6 overflow-x-auto overscroll-x-contain px-12 py-4;
+    grid-auto-columns: 46%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--foot) #0000;
+
+    @media (width >= 40rem) {
+      @apply -mx-16 scroll-px-16 px-16;
+      grid-auto-columns: 30%;
+    }
+    @media (width >= 64rem) {
+      grid-auto-columns: calc((100% - 4 * --spacing(6)) / 5);
+    }
+
+    > * {
+      @apply snap-start;
+    }
+  }
+
+  /* no picture, or not printed yet: every third pixel set */
+  .dots {
+    --dot: --spacing(1);
+    background: conic-gradient(
+        from 270deg at var(--dot) var(--dot),
+        currentColor 25%,
+        #0000 0
+      )
+      0 0 / --spacing(3) --spacing(3);
+  }
+
+  .wall {
+    --gap: --spacing(10);
+    /* rows are kept apart by their tiles, so that details can fold to nothing */
+    @apply relative isolate -mb-16 grid grid-flow-row-dense grid-cols-3;
+    column-gap: var(--gap);
+    overflow-anchor: none; /* Wall.tsx holds the scroll position itself */
+
+    @media (width >= 40rem) {
+      --gap: --spacing(14);
+      grid-template-columns: repeat(auto-fill, minmax(--spacing(104), 1fr));
+    }
+
+    /*
+      A day's rule runs on across the gap; in the last column it ends here.
+      What sticks out of a tile on purpose goes above this, from z-2 up.
+    */
+    &::after {
+      @apply bg-ground absolute inset-y-0 left-full z-1 w-(--gap);
+      content: "";
+    }
+  }
+
+  .tile {
+    @apply relative mb-16 block text-left uppercase select-none;
+    -webkit-touch-callout: none;
+
+    &:focus-visible {
+      @apply text-live outline-none;
+
+      .frame {
+        z-index: 2;
+        box-shadow:
+          0 0 0 --spacing(2) var(--ground),
+          0 0 0 --spacing(4) var(--live);
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        @apply text-live;
+      }
+    }
+
+    /* open: cover, name and details become one piece of paper */
+    &[data-paper] {
+      @apply text-ink;
+
+      &::before {
+        @apply bg-paper absolute -inset-x-4 top-19 -bottom-17 z-2;
+        content: "";
+      }
+
+      .frame,
+      .name {
+        @apply relative z-3;
+        box-shadow: none;
+      }
+
+      .dots {
+        @apply bg-paper text-soft;
+      }
+    }
+  }
+
+  /* the date sits on a rule that runs over all the covers of its day */
+  .day {
+    @apply relative mb-7 flex h-16;
+
+    &::before {
+      @apply bg-mark absolute inset-x-0 top-8 h-1;
+      content: "";
+    }
+
+    &[data-continues]::before {
+      right: calc(-1 * var(--gap));
+    }
+
+    /* no room for a rule beside the date of a single cover */
+    @media (width < 40rem) {
+      &:has(.chip):not([data-continues])::before {
+        display: none;
+      }
+    }
+  }
+
+  .frame {
+    @apply bg-ground relative block aspect-3/4 overflow-hidden;
+
+    &::after {
+      @apply absolute inset-0 border border-current;
+      content: "";
+    }
+  }
 }
