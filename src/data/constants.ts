@@ -5,14 +5,14 @@ export const CONSOLES = {
   pc: "pc",
 } as const;
 
-export const CONSOLE_ID = {
-  [CONSOLES["nintendo-switch-2"]]: 508,
-  [CONSOLES.ps5]: 167,
-  [CONSOLES["xbox-series-x"]]: 169,
-  [CONSOLES.pc]: 6,
-};
-
 export type Consoles = keyof typeof CONSOLES;
+
+export const CONSOLE_ID: Record<Consoles, number> = {
+  "nintendo-switch-2": 508,
+  ps5: 167,
+  "xbox-series-x": 169,
+  pc: 6,
+};
 
 export const TYPES = {
   new: "recent releases",

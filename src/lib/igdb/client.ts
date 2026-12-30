@@ -1,36 +1,87 @@
-import { cacheLife, cacheTag } from "next/cache";
-import { env } from "~/env.js";
-import { Consoles, Types, CONSOLES, CONSOLE_ID } from "~/data/constants";
+import { cacheLife } from "next/cache";
+import { CONSOLE_ID, type Consoles, type Types } from "~/data/constants";
+import { shorten, toParagraph } from "~/lib/utils/text";
 
-export type GameData = {
+const { IGDB_CLIENT, IGDB_SECRET } = process.env;
+if (!IGDB_CLIENT || !IGDB_SECRET) {
+  throw new Error("IGDB_CLIENT and IGDB_SECRET have to be set");
+}
+
+type BaseGame = {
   id: number;
   name: string;
   url: string;
-  first_release_date?: number;
-  cover?: { id: number; url: string };
+  first_release_date: number;
+  cover?: { id: number; image_id: string };
   videos?: { id: number; video_id: string }[];
 };
 
-// Keep in sync with `GameData`.
-const IGDB_FIELDS =
-  "id, name, url, first_release_date, cover.url, videos.video_id";
+// Keep in sync with `IGDB_FIELDS`.
+type IGDBGame = BaseGame & {
+  screenshots?: { id: number; image_id: string }[];
+  summary?: string;
+  genres?: { name: string }[];
+  involved_companies?: {
+    developer: boolean;
+    publisher: boolean;
+    company: { name: string };
+  }[];
+};
 
-/**
- * Fetches the API Token for IGDB from Twitch OAuth.
- * Cached for 1 hour via "use cache" to avoid repeated OAuth calls.
- */
-export const fetchIGDBToken = async (): Promise<string> => {
+export type GameData = BaseGame & {
+  screenshots: string[];
+  summary?: string;
+  genres: string[];
+  studio?: string;
+};
+
+const IGDB_FIELDS =
+  "id, name, url, first_release_date, cover.image_id, videos.video_id, screenshots.image_id, summary, genres.name, involved_companies.developer, involved_companies.publisher, involved_companies.company.name";
+
+const MAX_SUMMARY = 320;
+
+const MAX_SCREENSHOTS = 5;
+
+const toGameData = ({
+  screenshots = [],
+  summary,
+  genres = [],
+  involved_companies: companies = [],
+  ...game
+}: IGDBGame): GameData => {
+  const names = genres.map(({ name }) =>
+    name.replace(/ \(.*\)$/, "").toLowerCase(),
+  );
+  const telling = names.filter((name) => name !== "indie");
+  const developers = companies.filter(({ developer }) => developer);
+  const makers = developers.length
+    ? developers
+    : companies.filter(({ publisher }) => publisher);
+
+  return {
+    ...game,
+    screenshots: screenshots
+      .slice(0, MAX_SCREENSHOTS)
+      .map(({ image_id }) => image_id),
+    summary: summary && shorten(toParagraph(summary), MAX_SUMMARY),
+    genres: (telling.length ? telling : names).slice(0, 3),
+    studio: [...new Set(makers.map(({ company }) => company.name))]
+      .slice(0, 2)
+      .join(" & "),
+  };
+};
+
+const fetchIGDBToken = async (): Promise<string> => {
   "use cache";
   cacheLife({
     stale: 5 * 60, // 5 minutes
     revalidate: 60 * 60, // 1 hour
   });
-  cacheTag("igdb-token");
 
   const response = await fetch("https://id.twitch.tv/oauth2/token", {
     body: new URLSearchParams({
-      client_id: env.IGDB_CLIENT,
-      client_secret: env.IGDB_SECRET,
+      client_id: IGDB_CLIENT,
+      client_secret: IGDB_SECRET,
       grant_type: "client_credentials",
     }),
     cache: "no-store",
@@ -48,36 +99,17 @@ export const fetchIGDBToken = async (): Promise<string> => {
   return access_token as string;
 };
 
-/**
- * Generates the IGDB query string based on console and type
- * @param c Console to query for
- * @param t Type of games (new or coming_soon)
- * @param currentTime Current Unix timestamp in seconds
- * @returns IGDB query string
- */
-export const generateQuery = (
-  c: Consoles,
-  t: Types,
-  currentTime: number,
-): string => {
+const generateQuery = (c: Consoles, t: Types, currentTime: number): string => {
   const release_date = `& first_release_date ${
     t === "new" ? "<" : ">"
   } ${currentTime}`;
 
   const sort = t === "coming_soon" ? "asc" : "desc";
 
-  const platform = CONSOLE_ID[CONSOLES[c]] || CONSOLE_ID["switch 2"];
-  return `fields ${IGDB_FIELDS}; where platforms = [${platform}] ${release_date}; sort first_release_date ${sort}; limit 200;`;
+  return `fields ${IGDB_FIELDS}; where platforms = [${CONSOLE_ID[c]}] ${release_date}; sort first_release_date ${sort}; limit 200;`;
 };
 
-/**
- * Fetches the list of games for a given console and type from IGDB API.
- * Throws on any upstream failure so that SWR preserves stale cached HTML.
- * @param c Console to fetch games for
- * @param t Type of games (new or coming_soon)
- * @param currentTime Optional current Unix timestamp in seconds. Defaults to Date.now()
- * @returns Array of game data
- */
+// Throws if IGDB fails, so that the stale cached page is kept.
 export const fetchGamesIGDB = async (
   c: Consoles,
   t: Types,
@@ -89,7 +121,7 @@ export const fetchGamesIGDB = async (
     body: generateQuery(c, t, currentTime),
     cache: "no-store",
     headers: {
-      "Client-ID": env.IGDB_CLIENT,
+      "Client-ID": IGDB_CLIENT,
       Authorization: `Bearer ${token}`,
     },
     method: "POST",
@@ -102,5 +134,5 @@ export const fetchGamesIGDB = async (
   }
 
   const games = await response.json();
-  return Array.isArray(games) ? (games as GameData[]) : [];
+  return Array.isArray(games) ? (games as IGDBGame[]).map(toGameData) : [];
 };

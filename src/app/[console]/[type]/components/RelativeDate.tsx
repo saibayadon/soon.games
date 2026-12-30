@@ -21,20 +21,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-/**
- * `initialLabel` comes from the cached render and may be stale. It is used for
- * SSR and hydration, then the label is recomputed on the client.
- */
-export function RelativeDate({
-  timestamp,
-  initialLabel,
-}: {
-  timestamp?: number;
-  initialLabel: string;
-}) {
-  return useSyncExternalStore(
-    subscribe,
-    () => dateToRelative(timestamp),
-    () => initialLabel,
-  );
+export function RelativeDate({ timestamp }: { timestamp: number }) {
+  return useSyncExternalStore(subscribe, () => dateToRelative(timestamp));
 }

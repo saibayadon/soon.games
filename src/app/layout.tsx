@@ -1,13 +1,23 @@
 import "~/styles/globals.css";
 
-import { Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import type { Metadata } from "next";
 
-const space = Space_Mono({
+const departure = localFont({
+  src: "./fonts/departure-mono-latin.woff2",
   weight: "400",
-  subsets: ["latin"],
   display: "swap",
-  variable: "--font-space-mono",
+  variable: "--font-departure",
+  adjustFontFallback: false,
+});
+
+const departureExtra = localFont({
+  src: "./fonts/departure-mono-extra.woff2",
+  weight: "400",
+  display: "swap",
+  variable: "--font-departure-extra",
+  adjustFontFallback: false,
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -24,7 +34,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={space.variable}>
+    <html
+      lang="en"
+      className={`${departure.variable} ${departureExtra.variable}`}
+    >
       <body>{children}</body>
     </html>
   );

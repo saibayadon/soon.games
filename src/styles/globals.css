@@ -1,58 +1,288 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-space-mono), ui-sans-serif, system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+/* 1 spacing unit = 1 pixel of Departure Mono, which is made for 11px. */
+@theme {
+  --spacing: 0.0625rem;
+  --default-border-width: 0.0625rem;
+
+  --text-*: initial;
+  --text-base: 0.6875rem;
+  --text-base--line-height: 1rem;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 2.0625rem;
+  --text-xl--line-height: 2.25rem;
+
+  --color-paper: #e8e8e0;
+  --color-ink: #1a1a14;
+  --color-soft: #5c5c54;
 }
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@theme inline {
+  --font-sans:
+    var(--font-departure), var(--font-departure-extra), ui-monospace, monospace;
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+  --color-ground: var(--ground);
+  --color-mark: var(--mark);
+  --color-live: var(--live);
+  --color-foot: var(--foot);
+}
+
+/* Not `:root:has()`: Next keeps hidden pages of other platforms around. */
+:root,
+[data-console="nintendo-switch-2"] {
+  --ground: #e60012;
+  --mark: #fff0ea;
+  --live: #ffffff;
+  --foot: #e60012;
+}
+
+[data-console="ps5"] {
+  --ground: #213fc4;
+  --mark: #c1d0fb;
+  --live: #ffffff;
+  --foot: #213fc4;
+}
+
+[data-console="xbox-series-x"] {
+  --ground: #00481f;
+  --mark: #8ce69c;
+  --live: #ffffff;
+  --foot: #00481f;
+}
+
+[data-console="pc"] {
+  --ground: #c4d42a;
+  --mark: #454e00;
+  --live: #1a1a14;
+  --foot: #454e00;
+}
+
+/* CSS pixels per font pixel, picked to land on whole device pixels. */
+:root {
+  --u: 1;
+
+  @media (min-width: 1400px) {
+    --u: 2;
+  }
+  @media (min-resolution: 1.25dppx) {
+    --u: calc(2 / 1.25);
+  }
+  @media (min-resolution: 1.5dppx) {
+    --u: calc(2 / 1.5);
+  }
+  @media (min-resolution: 1.75dppx) {
+    --u: calc(3 / 1.75);
+  }
+  @media (min-resolution: 2dppx) {
+    --u: 1.5;
+  }
+  @media (min-resolution: 2.6dppx) {
+    --u: calc(4 / 2.625);
+  }
+  @media (min-resolution: 2.75dppx) {
+    --u: calc(4 / 2.75);
+  }
+  @media (min-resolution: 3dppx) {
+    --u: calc(4 / 3);
+  }
+  @media (min-resolution: 3.5dppx) {
+    --u: calc(5 / 3.5);
+  }
+  @media (min-resolution: 4dppx) {
+    --u: 1.5;
   }
 }
 
-:root {
-  --nintendo-switch: #ea0000;
-  --xbox: #00842f;
-  --ps5: #001eff;
-  --pc: #3d3d3d;
-  --selected-color: var(--nintendo-switch);
+@layer base {
+  html {
+    font-size: calc(100% * var(--u));
+    background: var(--ground);
+    color: var(--mark);
+    scrollbar-color: var(--mark) var(--ground);
+    -webkit-text-size-adjust: 100%;
+
+    @media (width >= 40rem) {
+      scroll-padding-block: --spacing(88) --spacing(60);
+    }
+  }
+
+  body {
+    @apply text-base;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: --spacing(2) solid currentColor;
+    outline-offset: --spacing(2);
+  }
 }
 
-.nintendo-switch {
-  --selected-color: var(--nintendo-switch);
-}
+@layer components {
+  .chip {
+    @apply bg-mark text-ground px-6;
+  }
 
-.xbox-series-x {
-  --selected-color: var(--xbox);
-}
+  /* A repeat of 2 or 4 would flicker against the 8×8 dither. */
+  .mesh {
+    --solid: var(--ground) --spacing(2), #0000 0;
+    background:
+      linear-gradient(var(--solid)) 0 0 / 100% --spacing(3),
+      linear-gradient(90deg, var(--solid)) 0 0 / --spacing(3) 100%;
+    text-shadow:
+      --spacing(-1) --spacing(-1) var(--ground),
+      0 --spacing(-1) var(--ground),
+      --spacing(1) --spacing(-1) var(--ground),
+      --spacing(-1) 0 var(--ground),
+      --spacing(1) 0 var(--ground),
+      --spacing(-1) --spacing(1) var(--ground),
+      0 --spacing(1) var(--ground),
+      --spacing(1) --spacing(1) var(--ground);
 
-.ps5 {
-  --selected-color: var(--ps5);
-}
+    .chip {
+      text-shadow: none;
+    }
+  }
 
-.pc {
-  --selected-color: var(--pc);
-}
+  .bar {
+    @apply relative inline-block pt-3 pb-5;
+    background: linear-gradient(var(--color-ink) 0 0) 0
+      calc(100% - --spacing(3)) / 100% --spacing(1) no-repeat;
 
-.headline-underline::before {
-  bottom: 0;
-  border-bottom: solid 15px;
-  border-color: var(--selected-color);
-  content: ' ';
-  position: absolute;
-  width: 100%;
-  z-index: -1;
+    &::after {
+      @apply absolute -inset-x-7 -inset-y-4;
+      content: "";
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: linear-gradient(var(--ground) 0 0) 0
+          calc(100% - --spacing(2)) / 100% --spacing(3) no-repeat;
+      }
+    }
+  }
+
+  .shots {
+    @apply -mx-12 mt-8 grid snap-x snap-mandatory scroll-px-12 grid-flow-col gap-6 overflow-x-auto overscroll-x-contain px-12 py-4;
+    grid-auto-columns: 46%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--foot) #0000;
+
+    @media (width >= 40rem) {
+      @apply -mx-16 scroll-px-16 px-16;
+      grid-auto-columns: 30%;
+    }
+    @media (width >= 64rem) {
+      grid-auto-columns: calc((100% - 4 * --spacing(6)) / 5);
+    }
+
+    > * {
+      @apply snap-start;
+    }
+  }
+
+  .dots {
+    --dot: --spacing(1);
+    background: conic-gradient(
+        from 270deg at var(--dot) var(--dot),
+        currentColor 25%,
+        #0000 0
+      )
+      0 0 / --spacing(3) --spacing(3);
+  }
+
+  .wall {
+    --gap: --spacing(10);
+    @apply relative isolate -mb-16 grid grid-flow-row-dense grid-cols-3;
+    column-gap: var(--gap);
+    overflow-anchor: none; /* Wall.tsx holds the scroll position */
+
+    @media (width >= 40rem) {
+      --gap: --spacing(14);
+      grid-template-columns: repeat(auto-fill, minmax(--spacing(104), 1fr));
+    }
+
+    /* Cuts off .day's rule, which runs into the gap. */
+    &::after {
+      @apply bg-ground absolute inset-y-0 left-full z-1 w-(--gap);
+      content: "";
+    }
+  }
+
+  .tile {
+    @apply relative mb-16 block text-left uppercase select-none;
+    -webkit-touch-callout: none;
+
+    &:focus-visible {
+      @apply text-live outline-none;
+
+      .frame {
+        z-index: 2;
+        outline: --spacing(2) solid currentColor;
+        outline-offset: --spacing(2);
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        @apply text-live;
+      }
+    }
+
+    &[data-paper] {
+      @apply text-ink;
+
+      &::before {
+        @apply bg-paper absolute -inset-x-4 top-19 -bottom-17 z-2;
+        content: "";
+      }
+
+      .frame,
+      .name {
+        @apply relative z-3;
+      }
+
+      .dots {
+        @apply bg-paper text-soft;
+      }
+    }
+  }
+
+  .day {
+    @apply relative mb-7 flex h-16;
+
+    &::before {
+      @apply bg-mark absolute inset-x-0 top-8 h-1;
+      content: "";
+    }
+
+    &[data-continues]::before {
+      right: calc(-1 * var(--gap));
+    }
+
+    @media (width < 40rem) {
+      &:has(.chip):not([data-continues])::before {
+        display: none;
+      }
+    }
+  }
+
+  .frame {
+    @apply bg-ground relative block aspect-3/4 overflow-hidden;
+
+    &::after {
+      @apply absolute inset-0 border border-current;
+      content: "";
+    }
+  }
 }

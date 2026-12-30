@@ -2,8 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-const WIDTHS = ["w-20", "w-52", "w-32", "w-28", "w-40"];
-
 const subscribe = () => () => {};
 
 /**
@@ -21,20 +19,16 @@ export function GamesSkeleton() {
   if (!isClient) return null;
 
   return (
-    <ul className="-my-1.5">
-      {Array.from({ length: 50 }, (_, index) => (
-        <li
-          key={index}
-          className="mt-2 flex animate-pulse items-center space-x-1"
-        >
-          <div
-            className={`h-4 ${WIDTHS[index % WIDTHS.length]} rounded-sm bg-gray-200`}
-          />
-          <div className="h-4 w-12 rounded-sm bg-gray-200" />
-          <div className="h-4 w-20 rounded-sm bg-gray-200" />
-          <div className="h-4 w-20 rounded-sm bg-gray-200 py-3" />
-        </li>
+    <div className="wall" aria-hidden>
+      {Array.from({ length: 48 }, (_, index) => (
+        <div key={index} className="mb-16">
+          <div className="day" data-continues />
+          <div className="frame">
+            <div className="dots absolute inset-0" />
+          </div>
+          <div className="mt-4 h-32" />
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
