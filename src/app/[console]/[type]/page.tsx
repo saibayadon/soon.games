@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import {
   Consoles,
@@ -47,7 +47,6 @@ async function GamesList({
   "use cache";
 
   cacheLife("games");
-  cacheTag(`games-${selectedConsole}-${selectedType}`);
 
   const games = await fetchGamesIGDB(selectedConsole, selectedType);
 

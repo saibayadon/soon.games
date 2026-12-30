@@ -1,7 +1,11 @@
-import { cacheLife, cacheTag } from "next/cache";
-import { env } from "~/env.js";
-import { Consoles, Types, CONSOLES, CONSOLE_ID } from "~/data/constants";
+import { cacheLife } from "next/cache";
+import { CONSOLE_ID, type Consoles, type Types } from "~/data/constants";
 import { shorten, toParagraph } from "~/lib/utils/text";
+
+const { IGDB_CLIENT, IGDB_SECRET } = process.env;
+if (!IGDB_CLIENT || !IGDB_SECRET) {
+  throw new Error("IGDB_CLIENT and IGDB_SECRET have to be set");
+}
 
 type BaseGame = {
   id: number;
@@ -67,18 +71,17 @@ const toGameData = ({
   };
 };
 
-export const fetchIGDBToken = async (): Promise<string> => {
+const fetchIGDBToken = async (): Promise<string> => {
   "use cache";
   cacheLife({
     stale: 5 * 60, // 5 minutes
     revalidate: 60 * 60, // 1 hour
   });
-  cacheTag("igdb-token");
 
   const response = await fetch("https://id.twitch.tv/oauth2/token", {
     body: new URLSearchParams({
-      client_id: env.IGDB_CLIENT,
-      client_secret: env.IGDB_SECRET,
+      client_id: IGDB_CLIENT,
+      client_secret: IGDB_SECRET,
       grant_type: "client_credentials",
     }),
     cache: "no-store",
@@ -96,19 +99,14 @@ export const fetchIGDBToken = async (): Promise<string> => {
   return access_token as string;
 };
 
-export const generateQuery = (
-  c: Consoles,
-  t: Types,
-  currentTime: number,
-): string => {
+const generateQuery = (c: Consoles, t: Types, currentTime: number): string => {
   const release_date = `& first_release_date ${
     t === "new" ? "<" : ">"
   } ${currentTime}`;
 
   const sort = t === "coming_soon" ? "asc" : "desc";
 
-  const platform = CONSOLE_ID[CONSOLES[c]] || CONSOLE_ID["switch 2"];
-  return `fields ${IGDB_FIELDS}; where platforms = [${platform}] ${release_date}; sort first_release_date ${sort}; limit 200;`;
+  return `fields ${IGDB_FIELDS}; where platforms = [${CONSOLE_ID[c]}] ${release_date}; sort first_release_date ${sort}; limit 200;`;
 };
 
 // Throws if IGDB fails, so that the stale cached page is kept.
@@ -123,7 +121,7 @@ export const fetchGamesIGDB = async (
     body: generateQuery(c, t, currentTime),
     cache: "no-store",
     headers: {
-      "Client-ID": env.IGDB_CLIENT,
+      "Client-ID": IGDB_CLIENT,
       Authorization: `Bearer ${token}`,
     },
     method: "POST",
