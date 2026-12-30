@@ -21,7 +21,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** How far away a date is, kept up to date. */
 export function RelativeDate({ timestamp }: { timestamp: number }) {
   return useSyncExternalStore(subscribe, () => dateToRelative(timestamp));
 }

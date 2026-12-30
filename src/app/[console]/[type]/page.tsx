@@ -16,8 +16,6 @@ import { Wall } from "./components/Wall";
 
 type PageParams = Promise<{ console: string; type: string }>;
 
-// Generate static params for all console/type combinations
-// This tells Next.js to prerender these routes at build time
 export function generateStaticParams() {
   const consoles = Object.keys(CONSOLES) as Consoles[];
   const types = Object.keys(TYPES) as Types[];
@@ -63,7 +61,6 @@ async function GamesList({
 async function Games({ params }: { params: PageParams }) {
   const { console: selectedConsole, type: selectedType } = await params;
 
-  // Validate URL - or go back to the root
   if (!isConsole(selectedConsole) || !isType(selectedType)) {
     redirect("/");
   }
@@ -74,7 +71,6 @@ async function Games({ params }: { params: PageParams }) {
 }
 
 export default function ListPage({ params }: { params: PageParams }) {
-  // Awaiting `params` out here would tie the prefetched shell to one URL.
   return (
     <Suspense fallback={<GamesSkeleton />}>
       <Games params={params} />

@@ -4,13 +4,11 @@ import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { CONSOLES, TYPES, isConsole, isType } from "~/data/constants";
 
-/** The platform and type in the address, unless it's a wrong one. */
 function useSelected() {
   const { console, type } = useParams<{ console: string; type: string }>();
   return isConsole(console) && isType(type) ? { console, type } : undefined;
 }
 
-/** The page in its platform's colours: data-console picks them in globals.css. */
 export function Ground({ children }: { children: React.ReactNode }) {
   return (
     <div
@@ -34,7 +32,7 @@ export default function Navigation() {
     document.cookie = `selectedType=${selectedType}; path=/; max-age=31536000; SameSite=Lax`;
   }, [selectedConsole, selectedType]);
 
-  // The scrollbar and what shows when you pull past the edge of the page.
+  // For the scrollbar and overscroll, which are outside of Ground.
   useEffect(() => {
     if (!selectedConsole) return;
     document.documentElement.dataset.console = selectedConsole;
@@ -75,7 +73,6 @@ function NavigationList<Key extends string>({
       {(Object.keys(items) as Key[]).map((key) => (
         <li key={key}>
           <Link
-            // the ::after makes room for a thumb
             className={`relative block after:absolute after:-inset-x-2 after:-inset-y-5 ${
               selected === key
                 ? "chip"

@@ -1,7 +1,6 @@
 import { fullScreenshotUrl, screenshotUrl } from "~/lib/igdb/images";
 import { Print } from "./Print";
 
-/** A dithered screenshot, in colour. It leads to the full picture. */
 export function Screenshot({
   imageId,
   label,

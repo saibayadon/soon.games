@@ -3,13 +3,8 @@ import { toDay } from "~/lib/utils/date";
 import { RelativeDate } from "./RelativeDate";
 import { Screenshot } from "./Screenshot";
 
-// The rest are a click away on IGDB.
 const MAX_VIDEOS = 8;
 
-/**
- * What there is to know about the open game, on paper under its row. Wall.tsx
- * slides the section and fades what is in it.
- */
 export function GameDetails({
   game,
   inert,

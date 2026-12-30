@@ -1,10 +1,6 @@
 @import "tailwindcss";
 
-/*
-  Everything is drawn on the pixel grid of the type. Departure Mono is made for
-  11px, so 11/16 of a rem is one step of the font and one spacing unit is one
-  of its pixels: `p-16` is 16 of them. `--u` scales the lot.
-*/
+/* 1 spacing unit = 1 pixel of Departure Mono, which is made for 11px. */
 @theme {
   --spacing: 0.0625rem;
   --default-border-width: 0.0625rem;
@@ -32,14 +28,7 @@
   --color-foot: var(--foot);
 }
 
-/*
-  A platform is one ink on one ground. `live` is the ink under the pointer and
-  `foot` the ink of the white strip. A dark ink prints a cover's shadows, a
-  light one its highlights (see print-image.ts).
-
-  Set per page and not with `:root:has()`: Next keeps recent pages around,
-  hidden, so more than one platform can be in the document.
-*/
+/* Not `:root:has()`: Next keeps hidden pages of other platforms around. */
 :root,
 [data-console="nintendo-switch-2"] {
   --ground: #e60012;
@@ -69,10 +58,7 @@
   --foot: #454e00;
 }
 
-/*
-  CSS pixels per pixel of the type, chosen so that it lands on whole device
-  pixels: 3 on a 2x screen, 4 on a 3x one.
-*/
+/* CSS pixels per font pixel, picked to land on whole device pixels. */
 :root {
   --u: 1;
 
@@ -116,7 +102,6 @@
     scrollbar-color: var(--mark) var(--ground);
     -webkit-text-size-adjust: 100%;
 
-    /* the header and footer strips are sticky from here up */
     @media (width >= 40rem) {
       scroll-padding-block: --spacing(88) --spacing(60);
     }
@@ -144,21 +129,16 @@
 }
 
 @layer components {
-  /* what is chosen or labelled on the ground: one ink, turned inside out */
   .chip {
     @apply bg-mark text-ground px-6;
   }
 
-  /*
-   * The wall scrolls past behind this: solid, but for every third pixel. Three
-   * and not two or four, or it would flicker against the 8×8 of the covers.
-   */
+  /* A repeat of 2 or 4 would flicker against the 8×8 dither. */
   .mesh {
     --solid: var(--ground) --spacing(2), #0000 0;
     background:
       linear-gradient(var(--solid)) 0 0 / 100% --spacing(3),
       linear-gradient(90deg, var(--solid)) 0 0 / --spacing(3) 100%;
-    /* a pixel of ground around the letters keeps the holes off them */
     text-shadow:
       --spacing(-1) --spacing(-1) var(--ground),
       0 --spacing(-1) var(--ground),
@@ -174,7 +154,6 @@
     }
   }
 
-  /* on paper a link has a bar under it, and room for a thumb around it */
   .bar {
     @apply relative inline-block pt-3 pb-5;
     background: linear-gradient(var(--color-ink) 0 0) 0
@@ -193,7 +172,6 @@
     }
   }
 
-  /* a row of screenshots, or a strip to scroll while five are too small to read */
   .shots {
     @apply -mx-12 mt-8 grid snap-x snap-mandatory scroll-px-12 grid-flow-col gap-6 overflow-x-auto overscroll-x-contain px-12 py-4;
     grid-auto-columns: 46%;
@@ -213,7 +191,6 @@
     }
   }
 
-  /* no picture, or not printed yet: every third pixel set */
   .dots {
     --dot: --spacing(1);
     background: conic-gradient(
@@ -226,20 +203,16 @@
 
   .wall {
     --gap: --spacing(10);
-    /* rows are kept apart by their tiles, so that details can fold to nothing */
     @apply relative isolate -mb-16 grid grid-flow-row-dense grid-cols-3;
     column-gap: var(--gap);
-    overflow-anchor: none; /* Wall.tsx holds the scroll position itself */
+    overflow-anchor: none; /* Wall.tsx holds the scroll position */
 
     @media (width >= 40rem) {
       --gap: --spacing(14);
       grid-template-columns: repeat(auto-fill, minmax(--spacing(104), 1fr));
     }
 
-    /*
-      A day's rule runs on across the gap; in the last column it ends here.
-      What sticks out of a tile on purpose goes above this, from z-2 up.
-    */
+    /* Cuts off .day's rule, which runs into the gap. */
     &::after {
       @apply bg-ground absolute inset-y-0 left-full z-1 w-(--gap);
       content: "";
@@ -266,7 +239,6 @@
       }
     }
 
-    /* open: cover, name and details become one piece of paper */
     &[data-paper] {
       @apply text-ink;
 
@@ -286,7 +258,6 @@
     }
   }
 
-  /* the date sits on a rule that runs over all the covers of its day */
   .day {
     @apply relative mb-7 flex h-16;
 
@@ -299,7 +270,6 @@
       right: calc(-1 * var(--gap));
     }
 
-    /* no room for a rule beside the date of a single cover */
     @media (width < 40rem) {
       &:has(.chip):not([data-continues])::before {
         display: none;

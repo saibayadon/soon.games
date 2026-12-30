@@ -11,11 +11,9 @@ import type { GameData } from "~/lib/igdb/client";
 import { CLOSE, NO_ROOM, OPEN, play, roomOf, type Room } from "~/lib/slide";
 import { GameTile } from "./GameTile";
 
-/** What there was on screen when a tile was used. */
 interface Use {
   tile: HTMLElement;
   top: number;
-  /** The room the details start from, and how visible their text is. */
   room: Room;
   opacity: string;
   animated: boolean;
@@ -32,21 +30,16 @@ function isSameDay(a?: GameData, b?: GameData) {
   );
 }
 
-/** Scrolls until `tile` is `top` from the top of the screen. */
 function moveTo(tile: HTMLElement, top: number) {
   const by = tile.getBoundingClientRect().top - top;
-  // Scrolling by next to nothing would still interrupt a finger or a wheel.
+  // Even a tiny scroll would interrupt a finger or a wheel.
   if (Math.abs(by) >= 0.5) window.scrollBy({ top: by, behavior: "instant" });
 }
 
-/**
- * The wall of covers, in the order given. One game can be open at a time.
- */
 export function Wall({ games }: { games: GameData[] }) {
   const wall = useRef<HTMLUListElement>(null);
   const [{ openId, closing }, setPanels] = useState<{
     openId?: number;
-    /** Games whose details are still folding up */
     closing: number[];
   }>({ closing: [] });
   const use = useRef<Use>(undefined);
@@ -59,7 +52,6 @@ export function Wall({ games }: { games: GameData[] }) {
       const opened = wall.current?.querySelector<HTMLElement>(
         '.tile[aria-expanded="true"]',
       );
-      // In the same row the paper stays where it is and only changes text.
       const swaps =
         !!opened && opened !== tile && opened.offsetTop === tile.offsetTop;
       const own = tile.nextElementSibling;
@@ -85,9 +77,6 @@ export function Wall({ games }: { games: GameData[] }) {
     [],
   );
 
-  // Details that open or close move what is around them, and those of another
-  // game may sit further up. The tile that was used has to stay under the
-  // pointer, or go no further than it takes to bring its details into view.
   useLayoutEffect(() => {
     if (!use.current || !wall.current) return;
     const { tile, top, room, opacity, animated, slides } = use.current;
@@ -102,7 +91,6 @@ export function Wall({ games }: { games: GameData[] }) {
       .filter((panel) => panel !== opening)
       .map((panel) => ({ panel, room: roomOf(panel) }));
 
-    // First how it ends up...
     opening
       ?.getAnimations({ subtree: true })
       .forEach((animation) => animation.cancel());
@@ -112,7 +100,6 @@ export function Wall({ games }: { games: GameData[] }) {
     const end = tile.getBoundingClientRect().top;
     leaving.forEach(({ panel }) => (panel.style.display = ""));
 
-    // ...then the way there.
     const timing = opening ? OPEN : CLOSE;
     if (opening && animated) {
       play(
@@ -143,7 +130,7 @@ export function Wall({ games }: { games: GameData[] }) {
         setPanels((panels) =>
           panels.closing.length ? { ...panels, closing: [] } : panels,
         ),
-      () => undefined, // another tile was used meanwhile, and took over
+      () => undefined, // cancelled by the next click
     );
 
     const clock = slide ?? folds[0];
@@ -151,7 +138,7 @@ export function Wall({ games }: { games: GameData[] }) {
     let byUser = 0;
     const follow = () => {
       const progress = clock?.effect?.getComputedTiming().progress ?? 1;
-      // A page that gets shorter may scroll by itself. The rest is the user.
+      // The browser scrolls by itself when the page gets shorter.
       const last = document.documentElement.scrollHeight - window.innerHeight;
       byUser += window.scrollY - Math.min(scrolled, last);
       moveTo(tile, top + (end - top) * progress - byUser);
@@ -165,7 +152,6 @@ export function Wall({ games }: { games: GameData[] }) {
     follow();
   }, [openId, closing]);
 
-  // The page can go away halfway through a slide.
   useEffect(
     () => () => {
       if (frame.current !== undefined) cancelAnimationFrame(frame.current);
@@ -181,7 +167,7 @@ export function Wall({ games }: { games: GameData[] }) {
         '.tile[aria-expanded="true"]',
       );
       if (!tile || openId === undefined) return;
-      // First, as this scrolls to it if its details fill the screen.
+      // Before toggle, which holds the tile where this scrolls it.
       tile.focus();
       toggle(openId, tile, false);
       return;

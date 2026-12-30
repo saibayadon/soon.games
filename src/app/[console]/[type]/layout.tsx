@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { preconnect } from "react-dom";
 import Navigation, { Ground } from "./navigation";
 
-// Doesn't take `params`: awaiting them would tie the prefetched shell to one
-// URL. What depends on them is a Client Component, which has them on click.
+// No `params`: awaiting them here is Next's "URL data" error.
 export default function ListLayout({
   children,
 }: {
@@ -12,7 +11,6 @@ export default function ListLayout({
   preconnect("https://images.igdb.com", { crossOrigin: "anonymous" });
 
   return (
-    // No fallback: every real address is prerendered, others are sent to "/".
     <Suspense>
       <Ground>
         <header className="mesh @container z-10 border-b sm:sticky sm:top-0">

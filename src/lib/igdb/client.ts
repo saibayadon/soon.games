@@ -12,7 +12,7 @@ type BaseGame = {
   videos?: { id: number; video_id: string }[];
 };
 
-/** A game as IGDB returns it. Keep in sync with `IGDB_FIELDS`. */
+// Keep in sync with `IGDB_FIELDS`.
 type IGDBGame = BaseGame & {
   screenshots?: { id: number; image_id: string }[];
   summary?: string;
@@ -24,9 +24,7 @@ type IGDBGame = BaseGame & {
   }[];
 };
 
-/** A game as the page gets it, 200 at a time: only what is shown. */
 export type GameData = BaseGame & {
-  /** Image ids */
   screenshots: string[];
   summary?: string;
   genres: string[];
@@ -36,10 +34,8 @@ export type GameData = BaseGame & {
 const IGDB_FIELDS =
   "id, name, url, first_release_date, cover.image_id, videos.video_id, screenshots.image_id, summary, genres.name, involved_companies.developer, involved_companies.publisher, involved_companies.company.name";
 
-// About three lines on a wide screen. Some run to 2000 characters and more.
 const MAX_SUMMARY = 320;
 
-// One row. The rest are a click away on IGDB.
 const MAX_SCREENSHOTS = 5;
 
 const toGameData = ({
@@ -49,11 +45,9 @@ const toGameData = ({
   involved_companies: companies = [],
   ...game
 }: IGDBGame): GameData => {
-  // "Role-playing (RPG)" -> "role-playing"
   const names = genres.map(({ name }) =>
     name.replace(/ \(.*\)$/, "").toLowerCase(),
   );
-  // Half of all games are "indie": only worth a mention if there's no more.
   const telling = names.filter((name) => name !== "indie");
   const developers = companies.filter(({ developer }) => developer);
   const makers = developers.length
@@ -67,17 +61,12 @@ const toGameData = ({
       .map(({ image_id }) => image_id),
     summary: summary && shorten(toParagraph(summary), MAX_SUMMARY),
     genres: (telling.length ? telling : names).slice(0, 3),
-    // Some games list the same company twice.
     studio: [...new Set(makers.map(({ company }) => company.name))]
       .slice(0, 2)
       .join(" & "),
   };
 };
 
-/**
- * Fetches the API Token for IGDB from Twitch OAuth.
- * Cached for 1 hour via "use cache" to avoid repeated OAuth calls.
- */
 export const fetchIGDBToken = async (): Promise<string> => {
   "use cache";
   cacheLife({
@@ -107,13 +96,6 @@ export const fetchIGDBToken = async (): Promise<string> => {
   return access_token as string;
 };
 
-/**
- * Generates the IGDB query string based on console and type
- * @param c Console to query for
- * @param t Type of games (new or coming_soon)
- * @param currentTime Current Unix timestamp in seconds
- * @returns IGDB query string
- */
 export const generateQuery = (
   c: Consoles,
   t: Types,
@@ -129,14 +111,7 @@ export const generateQuery = (
   return `fields ${IGDB_FIELDS}; where platforms = [${platform}] ${release_date}; sort first_release_date ${sort}; limit 200;`;
 };
 
-/**
- * Fetches the list of games for a given console and type from IGDB API.
- * Throws on any upstream failure so that SWR preserves stale cached HTML.
- * @param c Console to fetch games for
- * @param t Type of games (new or coming_soon)
- * @param currentTime Optional current Unix timestamp in seconds. Defaults to Date.now()
- * @returns Array of game data
- */
+// Throws if IGDB fails, so that the stale cached page is kept.
 export const fetchGamesIGDB = async (
   c: Consoles,
   t: Types,

@@ -8,21 +8,13 @@ import { GameDetails } from "./GameDetails";
 
 interface GameTileProps {
   game: GameData;
-  /** First game of its day: shows the date */
   startsDay: boolean;
-  /** The next game is of the same day: the rule runs on to it */
   continues: boolean;
   open: boolean;
-  /** No longer open, but its details are still folding up */
   closing: boolean;
   onToggle: (id: number, tile: HTMLElement, animated: boolean) => void;
 }
 
-/**
- * One cover on the wall and, once open, the game's details. Both are items of
- * the wall's grid. The details span it and `grid-flow-row-dense` pulls the
- * next covers up beside this one, so they always end up right under its row.
- */
 export const GameTile = memo(function GameTile({
   game,
   startsDay,
@@ -41,7 +33,7 @@ export const GameTile = memo(function GameTile({
         className="tile"
         aria-expanded={open}
         data-paper={open || closing || undefined}
-        // No detail: it was the keyboard, which shouldn't have to wait.
+        // detail is 0 for clicks from the keyboard.
         onClick={(event) =>
           onToggle(game.id, event.currentTarget, event.detail > 0)
         }

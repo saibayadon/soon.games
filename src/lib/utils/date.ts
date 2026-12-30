@@ -1,8 +1,3 @@
-/**
- * Converts a Unix timestamp to a relative time string
- * @param date Unix timestamp in seconds
- * @returns Relative time string (e.g., "today", "in 3 days", "2 hours ago")
- */
 export const dateToRelative = (date: number): string => {
   const now = Math.floor(Date.now() / 1000);
   const diff = date - now;
@@ -40,12 +35,7 @@ const MONTHS = [
   "dec",
 ];
 
-/**
- * Splits a Unix timestamp into the parts of a calendar day, in UTC as IGDB
- * stores them. Not `Intl`: servers and browsers disagree on "Sep"/"Sept",
- * which would break hydration.
- * @param date Unix timestamp in seconds
- */
+// Not `Intl`: Node and browsers disagree on "Sep"/"Sept", which breaks hydration.
 export const toDay = (date: number) => {
   const d = new Date(date * 1000);
   return {

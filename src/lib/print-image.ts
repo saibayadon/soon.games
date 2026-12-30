@@ -1,10 +1,3 @@
-/**
- * Draws a picture the way a one-ink printer would: dithered, one cell per pixel
- * of the type. Lighting it up swaps the ink for the picture's own colours, cell
- * by cell, still dithered.
- */
-
-// Bayer 8×8: the order in which the cells of a block switch on.
 const BAYER = Float32Array.from(
   [
     0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36,
@@ -16,7 +9,6 @@ const BAYER = Float32Array.from(
 );
 const threshold = (x: number, y: number) => BAYER[((y & 7) << 3) | (x & 7)]!;
 
-// Steps per channel in the colour version.
 const LEVELS = 4;
 
 const DEVELOP_MS = 260;
@@ -28,9 +20,7 @@ type Rgb = [number, number, number];
 type Plate = {
   width: number;
   height: number;
-  /** 0–1, stretched and sharpened so that a single ink can carry it */
   grey: Float32Array;
-  /** RGBA pixels, already dithered */
   colour: Uint32Array;
 };
 
@@ -44,7 +34,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const pack = (r: number, g: number, b: number) =>
   ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
-/** Takes #fff too: that is what the CSS minifier makes of #ffffff. */
+// The CSS minifier turns #ffffff into #fff.
 function toRgb(color: string): Rgb {
   const n = Number.parseInt(color.trim().slice(1), 16);
   return color.trim().length === 4
@@ -81,7 +71,6 @@ function makePlate(
     histogram[l | 0]!++;
   }
 
-  // Stretch the contrast, ignoring the darkest and lightest 3%.
   const ignore = size * 0.03;
   let low = 0;
   let high = 255;
@@ -118,10 +107,6 @@ function makePlate(
   return { width, height, grey, colour };
 }
 
-/**
- * @param developed 0–1, how much of the ink has come up
- * @param coloured 0–1, how many cells show the picture's own colours
- */
 function stamp(
   canvas: HTMLCanvasElement,
   { width, height, grey, colour }: Plate,
@@ -133,7 +118,6 @@ function stamp(
   const image = context.createImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
   const inked = pack(...ink);
-  // A dark ink prints the shadows, a light one the highlights.
   const shadows = luminance(...ink) < 128;
 
   for (let y = 0; y < height; y++) {
@@ -150,8 +134,6 @@ function stamp(
   context.putImageData(image, 0, 0);
 }
 
-// Images tend to arrive together, and often while their panel is still sliding
-// open. Making the plates is spread over frames to keep that smooth.
 const FRAME_BUDGET_MS = 5;
 const jobs: (() => void)[] = [];
 
@@ -167,7 +149,6 @@ function work() {
   if (jobs.length) requestAnimationFrame(work);
 }
 
-// One observer of each kind for all the pictures.
 const onNear = new Map<Element, (near: boolean) => void>();
 const onResize = new Map<Element, () => void>();
 let nearObserver: IntersectionObserver | undefined;
@@ -199,11 +180,6 @@ function watch(
   };
 }
 
-/**
- * Prints the image at `src` into `canvas`, in the ink of `--mark`. The canvas
- * has to sit in the element it should fill, and nothing is fetched until that
- * element comes near the viewport.
- */
 export function printImage(
   canvas: HTMLCanvasElement,
   src: string,
@@ -217,7 +193,7 @@ export function printImage(
   let lit = false;
   let loading = false;
   let stopped = false;
-  // Next hides a page and shows it again with the print still on the canvas.
+  // Next hides pages instead of unmounting them: a print may still be there.
   let developed = canvas.style.width ? 1 : 0;
   let coloured = 0;
   let animation: number | undefined;
@@ -249,10 +225,8 @@ export function printImage(
     animation = requestAnimationFrame(tick);
   }
 
-  /** Makes a plate that fits the frame; does nothing if it already does. */
   function fit() {
     if (!image || !near || stopped) return;
-    // One cell is one pixel of the type: 1/16 rem.
     const cell =
       Number.parseFloat(getComputedStyle(document.documentElement).fontSize) /
       16;
@@ -263,7 +237,7 @@ export function printImage(
 
     canvas.style.width = `${width * cell}px`;
     canvas.style.height = `${height * cell}px`;
-    canvas.style.background = "none"; // the dots it shows while waiting
+    canvas.style.background = "none";
     if (plate?.width === width && plate.height === height) return;
 
     canvas.width = width;
@@ -277,7 +251,6 @@ export function printImage(
   async function load() {
     loading = true;
     const loaded = new Image();
-    // The pixels are read back, which needs CORS; IGDB allows any origin.
     loaded.crossOrigin = "anonymous";
     loaded.src = src;
     try {
