@@ -32,17 +32,13 @@ export const GameTile = memo(function GameTile({
   onToggle,
 }: GameTileProps) {
   const [pointed, setPointed] = useState(false);
-  const day =
-    game.first_release_date === undefined
-      ? undefined
-      : toDay(game.first_release_date);
+  const day = toDay(game.first_release_date);
 
   return (
     <li className="contents">
       <button
         type="button"
         className="tile"
-        title={game.name}
         aria-expanded={open}
         data-paper={open || closing || undefined}
         // No detail: it was the keyboard, which shouldn't have to wait.
@@ -59,16 +55,10 @@ export const GameTile = memo(function GameTile({
         <span className="day" data-continues={continues || undefined}>
           {startsDay ? (
             <span className="chip in-data-paper:bg-live relative whitespace-nowrap">
-              {day ? (
-                <>
-                  <span className="hidden @min-[16.625rem]/wall:inline">
-                    {day.weekday}{" "}
-                  </span>
-                  {day.date}
-                </>
-              ) : (
-                "no date"
-              )}
+              <span className="hidden @min-[16.625rem]/wall:inline">
+                {day.weekday}
+              </span>{" "}
+              {day.date}
             </span>
           ) : null}
         </span>

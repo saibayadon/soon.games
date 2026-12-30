@@ -19,10 +19,7 @@ export function GameDetails({
 }) {
   const videos = game.videos ?? [];
   const more = videos.length - MAX_VIDEOS;
-  const day =
-    game.first_release_date === undefined
-      ? undefined
-      : toDay(game.first_release_date);
+  const day = toDay(game.first_release_date);
   const about = [game.genres.join(", "), game.studio]
     .filter(Boolean)
     .join(" · ");
@@ -44,18 +41,12 @@ export function GameDetails({
           </div>
           <div className="shrink-0 pt-8 sm:pt-4">
             <p className="text-soft">
-              {day ? (
-                <>
-                  {day.weekday} {day.date} {day.year},{" "}
-                  <RelativeDate timestamp={game.first_release_date} />
-                </>
-              ) : (
-                "no date yet"
-              )}
+              {day.weekday} {day.date} {day.year},{" "}
+              <RelativeDate timestamp={game.first_release_date} />
             </p>
             <ul className="flex max-w-240 flex-wrap gap-x-16 max-sm:mt-6">
               <li>
-                <GameLink href={game.url || "#"}>info</GameLink>
+                <GameLink href={game.url}>info</GameLink>
               </li>
               {videos.slice(0, MAX_VIDEOS).map((video, index) => (
                 <li key={video.video_id}>
@@ -70,7 +61,7 @@ export function GameDetails({
               {more > 0 ? (
                 <li>
                   <GameLink
-                    href={game.url || "#"}
+                    href={game.url}
                     label={`${more} more videos on igdb`}
                   >
                     +{more}

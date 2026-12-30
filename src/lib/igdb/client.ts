@@ -7,7 +7,7 @@ type BaseGame = {
   id: number;
   name: string;
   url: string;
-  first_release_date?: number;
+  first_release_date: number;
   cover?: { id: number; image_id: string };
   videos?: { id: number; video_id: string }[];
 };
@@ -56,7 +56,9 @@ const toGameData = ({
   // Half of all games are "indie": only worth a mention if there's no more.
   const telling = names.filter((name) => name !== "indie");
   const developers = companies.filter(({ developer }) => developer);
-  const publishers = companies.filter(({ publisher }) => publisher);
+  const makers = developers.length
+    ? developers
+    : companies.filter(({ publisher }) => publisher);
 
   return {
     ...game,
@@ -65,9 +67,9 @@ const toGameData = ({
       .map(({ image_id }) => image_id),
     summary: summary && shorten(toParagraph(summary), MAX_SUMMARY),
     genres: (telling.length ? telling : names).slice(0, 3),
-    studio: (developers.length ? developers : publishers)
+    // Some games list the same company twice.
+    studio: [...new Set(makers.map(({ company }) => company.name))]
       .slice(0, 2)
-      .map(({ company }) => company.name)
       .join(" & "),
   };
 };

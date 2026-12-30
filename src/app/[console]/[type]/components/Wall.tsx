@@ -9,7 +9,6 @@ import {
 } from "react";
 import type { GameData } from "~/lib/igdb/client";
 import { CLOSE, NO_ROOM, OPEN, play, roomOf, type Room } from "~/lib/slide";
-import { isSameDay } from "~/lib/utils/date";
 import { GameTile } from "./GameTile";
 
 /** What there was on screen when a tile was used. */
@@ -21,6 +20,16 @@ interface Use {
   opacity: string;
   animated: boolean;
   slides: boolean;
+}
+
+const DAY = 24 * 60 * 60;
+
+function isSameDay(a?: GameData, b?: GameData) {
+  if (!a || !b) return false;
+  return (
+    Math.floor(a.first_release_date / DAY) ===
+    Math.floor(b.first_release_date / DAY)
+  );
 }
 
 /** Scrolls until `tile` is `top` from the top of the screen. */
@@ -94,7 +103,9 @@ export function Wall({ games }: { games: GameData[] }) {
       .map((panel) => ({ panel, room: roomOf(panel) }));
 
     // First how it ends up...
-    opening?.getAnimations().forEach((animation) => animation.cancel());
+    opening
+      ?.getAnimations({ subtree: true })
+      .forEach((animation) => animation.cancel());
     leaving.forEach(({ panel }) => (panel.style.display = "none"));
     moveTo(tile, top);
     opening?.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -140,7 +151,9 @@ export function Wall({ games }: { games: GameData[] }) {
     let byUser = 0;
     const follow = () => {
       const progress = clock?.effect?.getComputedTiming().progress ?? 1;
-      byUser += window.scrollY - scrolled;
+      // A page that gets shorter may scroll by itself. The rest is the user.
+      const last = document.documentElement.scrollHeight - window.innerHeight;
+      byUser += window.scrollY - Math.min(scrolled, last);
       moveTo(tile, top + (end - top) * progress - byUser);
       scrolled = window.scrollY;
       if (clock?.playState === "running") {
@@ -168,8 +181,9 @@ export function Wall({ games }: { games: GameData[] }) {
         '.tile[aria-expanded="true"]',
       );
       if (!tile || openId === undefined) return;
+      // First, as this scrolls to it if its details fill the screen.
+      tile.focus();
       toggle(openId, tile, false);
-      tile.focus({ preventScroll: true });
       return;
     }
 
@@ -197,20 +211,8 @@ export function Wall({ games }: { games: GameData[] }) {
         <GameTile
           key={game.id}
           game={game}
-          startsDay={
-            index === 0 ||
-            !isSameDay(
-              games[index - 1]?.first_release_date,
-              game.first_release_date,
-            )
-          }
-          continues={
-            index < games.length - 1 &&
-            isSameDay(
-              game.first_release_date,
-              games[index + 1]?.first_release_date,
-            )
-          }
+          startsDay={!isSameDay(games[index - 1], game)}
+          continues={isSameDay(game, games[index + 1])}
           open={game.id === openId}
           closing={closing.includes(game.id)}
           onToggle={toggle}

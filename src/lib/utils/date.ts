@@ -3,8 +3,7 @@
  * @param date Unix timestamp in seconds
  * @returns Relative time string (e.g., "today", "in 3 days", "2 hours ago")
  */
-export const dateToRelative = (date?: number): string => {
-  if (date === undefined) return "";
+export const dateToRelative = (date: number): string => {
   const now = Math.floor(Date.now() / 1000);
   const diff = date - now;
   // trunc, not floor: floor turns "2 hours ago" into -1 day ("yesterday")
@@ -54,10 +53,4 @@ export const toDay = (date: number) => {
     date: `${String(d.getUTCDate()).padStart(2, "0")} ${MONTHS[d.getUTCMonth()]!}`,
     year: d.getUTCFullYear(),
   };
-};
-
-/** True when both timestamps (or neither) fall on the same UTC day. */
-export const isSameDay = (a?: number, b?: number): boolean => {
-  if (a === undefined || b === undefined) return a === b;
-  return Math.floor(a / 86400) === Math.floor(b / 86400);
 };

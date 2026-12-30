@@ -2,7 +2,7 @@
 export const toParagraph = (text: string): string =>
   text
     .trim()
-    .replace(/(:?)\s*\n\s*[-*•・]\s*/g, (_, colon) => (colon ? ": " : ", "))
+    .replace(/([.!?:]?)\s*\n\s*[-*•・]\s*/g, (_, end) => `${end || ","} `)
     .replace(/\s+/g, " ")
     .replace(/\u2011/g, "-"); // non-breaking hyphen, not in the font
 

@@ -44,6 +44,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 const pack = (r: number, g: number, b: number) =>
   ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
 
+/** Takes #fff too: that is what the CSS minifier makes of #ffffff. */
 function toRgb(color: string): Rgb {
   const n = Number.parseInt(color.trim().slice(1), 16);
   return color.trim().length === 4
@@ -216,7 +217,8 @@ export function printImage(
   let lit = false;
   let loading = false;
   let stopped = false;
-  let developed = 0;
+  // Next hides a page and shows it again with the print still on the canvas.
+  let developed = canvas.style.width ? 1 : 0;
   let coloured = 0;
   let animation: number | undefined;
   let settle: ReturnType<typeof setTimeout> | undefined;
@@ -305,6 +307,7 @@ export function printImage(
   return {
     light(next) {
       lit = next;
+      if (developed === 1 && !plate) coloured = lit ? 1 : 0;
       animate();
     },
     stop() {

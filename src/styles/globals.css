@@ -118,7 +118,7 @@
 
     /* the header and footer strips are sticky from here up */
     @media (width >= 40rem) {
-      scroll-padding-block: --spacing(76) --spacing(60);
+      scroll-padding-block: --spacing(88) --spacing(60);
     }
   }
 
@@ -255,9 +255,8 @@
 
       .frame {
         z-index: 2;
-        box-shadow:
-          0 0 0 --spacing(2) var(--ground),
-          0 0 0 --spacing(4) var(--live);
+        outline: --spacing(2) solid currentColor;
+        outline-offset: --spacing(2);
       }
     }
 
@@ -279,7 +278,6 @@
       .frame,
       .name {
         @apply relative z-3;
-        box-shadow: none;
       }
 
       .dots {
